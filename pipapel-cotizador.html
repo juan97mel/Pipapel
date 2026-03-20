@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cotizador – Pipapel</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --orange: #E8481A; --orange-light: #FFF0EB;
+    --blue: #58B4C8; --blue-dark: #3A8FA3; --blue-light: #EBF7FA;
+    --bg: #F4F4F4; --white: #FFFFFF; --dark: #2B2B2B; --mid: #666666; --border: #E0E0E0;
+    --green: #22C55E; --green-bg: #F0FDF4; --green-text: #166534;
+  }
+  body { font-family:'Nunito',sans-serif; background:var(--bg); min-height:100vh; display:flex; flex-direction:column; align-items:center; color:var(--dark); }
+  header { width:100%; background:var(--orange); padding:16px 20px; display:flex; align-items:center; gap:12px; }
+  .logo-circle { width:44px; height:44px; background:white; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden; }
+  .logo-text h1 { font-size:22px; font-weight:900; color:white; line-height:1; }
+  .logo-text p  { font-size:11px; font-weight:600; color:rgba(255,255,255,0.8); margin-top:1px; }
+  .card { background:var(--white); border-radius:20px; margin:20px 16px; width:calc(100% - 32px); max-width:480px; overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,0.09); }
+  .step-bar { display:flex; border-bottom:1px solid var(--border); }
+  .step-item { flex:1; padding:13px 0 11px; text-align:center; font-size:10px; font-weight:700; color:var(--mid); border-bottom:3px solid transparent; transition:all .3s; }
+  .step-item.active { color:var(--orange); border-bottom-color:var(--orange); }
+  .step-item.done   { color:var(--blue);   border-bottom-color:var(--blue); }
+  .step-num { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--bg); font-size:10px; font-weight:800; margin-bottom:3px; transition:background .3s,color .3s; }
+  .step-item.active .step-num { background:var(--orange); color:white; }
+  .step-item.done .step-num   { background:var(--blue); color:white; }
+  .step-label { display:block; }
+  .back-row { height:0; overflow:hidden; transition:height .25s ease; border-bottom:1px solid transparent; }
+  .back-row.visible { height:44px; border-bottom-color:var(--border); }
+  .back-btn { display:flex; align-items:center; gap:5px; background:none; border:none; cursor:pointer; font-family:'Nunito',sans-serif; font-size:13px; font-weight:700; color:var(--mid); padding:10px 20px; -webkit-tap-highlight-color:transparent; transition:color .15s; }
+  .back-btn:active { color:var(--orange); }
+  .back-btn svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+  .section { display:none; padding:22px 24px 32px; animation:fadeUp .3s ease; }
+  .section.visible { display:block; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);} }
+  .section-title { font-size:20px; font-weight:900; line-height:1.2; margin-bottom:6px; }
+  .section-sub   { font-size:13px; color:var(--mid); margin-bottom:22px; line-height:1.5; }
+  .service-grid { display:flex; flex-direction:column; gap:12px; }
+  .service-card { border:2px solid var(--border); border-radius:16px; padding:18px 16px; cursor:pointer; transition:all .2s; display:flex; align-items:flex-start; gap:14px; -webkit-tap-highlight-color:transparent; }
+  .service-card:active { transform:scale(0.98); }
+  .service-card.sel-o { border-color:var(--orange); background:var(--orange-light); }
+  .service-card.sel-b { border-color:var(--blue); background:var(--blue-light); }
+  .svc-icon { width:50px; height:50px; border-radius:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:24px; }
+  .icon-o { background:var(--orange); } .icon-b { background:var(--blue); }
+  .svc-tag { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:1px; margin-bottom:2px; }
+  .tag-o { color:var(--orange); } .tag-b { color:var(--blue); }
+  .svc-info h3 { font-size:15px; font-weight:800; margin-bottom:4px; }
+  .svc-info p  { font-size:12px; color:var(--mid); line-height:1.45; }
+  .svc-price { font-size:12px; font-weight:700; margin-top:6px; }
+  .col-o { color:var(--orange); } .col-b { color:var(--blue); }
+  .qty-label { font-size:11px; font-weight:800; color:var(--mid); margin-bottom:10px; text-transform:uppercase; letter-spacing:.4px; }
+  .qty-control { display:flex; align-items:center; border:2px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:18px; }
+  .qty-btn { width:56px; height:56px; border:none; background:var(--bg); font-size:24px; font-weight:700; color:var(--dark); cursor:pointer; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; transition:background .15s; }
+  .qty-btn:active { background:#ddd; }
+  .qty-display { flex:1; text-align:center; font-size:32px; font-weight:900; color:var(--dark); border:none; outline:none; background:transparent; font-family:'Nunito',sans-serif; width:100%; }
+  input[type=range] { -webkit-appearance:none; width:100%; height:6px; border-radius:3px; background:var(--border); outline:none; cursor:pointer; }
+  .range-o { accent-color:var(--orange); }
+  .range-o::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; border-radius:50%; background:var(--orange); box-shadow:0 2px 8px rgba(232,72,26,.4); cursor:pointer; }
+  /* Slider labels: absolutely positioned so each label sits at its true % of the range */
+  .slider-labels { position:relative; height:18px; font-size:11px; color:var(--mid); margin-top:6px; margin-bottom:16px; font-weight:600; }
+  .slider-labels span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+  .slider-labels span:first-child { transform:translateX(0); }
+  .slider-labels span:last-child  { transform:translateX(-100%); }
+  .tier-badge { border-radius:12px; padding:13px 16px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; background:var(--orange-light); border:1.5px solid var(--orange); }
+  .tier-info p { font-size:11px; color:var(--mid); font-weight:600; }
+  .tier-info strong { font-size:22px; font-weight:900; color:var(--orange); display:block; line-height:1; }
+  .tier-info span   { font-size:11px; color:var(--mid); font-weight:600; }
+  .tier-label { font-size:11px; font-weight:800; color:var(--orange); text-align:right; text-transform:uppercase; letter-spacing:.5px; line-height:1.5; white-space:pre-line; }
+  .plan-grid { display:flex; flex-direction:column; gap:10px; margin-bottom:6px; }
+  .plan-card { border:2px solid var(--border); border-radius:14px; padding:16px; cursor:pointer; transition:all .2s; -webkit-tap-highlight-color:transparent; position:relative; }
+  .plan-card:active { transform:scale(0.98); }
+  .plan-card.sel { border-color:var(--blue); background:var(--blue-light); }
+  .plan-card.recommended::after { content:'MÁS POPULAR'; position:absolute; top:-1px; right:12px; background:var(--orange); color:white; font-size:9px; font-weight:800; letter-spacing:.8px; padding:3px 8px; border-radius:0 0 8px 8px; }
+  .plan-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+  .plan-name { font-size:16px; font-weight:900; color:var(--dark); }
+  .plan-price-wrap { text-align:right; }
+  .plan-price { font-size:20px; font-weight:900; color:var(--blue); line-height:1; }
+  .plan-price-sub { font-size:10px; color:var(--mid); font-weight:600; }
+  .plan-pills { display:flex; gap:6px; flex-wrap:wrap; }
+  .pill { font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; white-space:nowrap; }
+  .pill-b   { background:var(--blue-light); color:var(--blue-dark); }
+  .pill-g   { background:var(--green-bg); color:var(--green-text); }
+  .pill-mid { background:var(--bg); color:var(--mid); }
+  .result-badge { border-radius:16px; padding:20px; margin-bottom:14px; text-align:center; }
+  .badge-o { background:var(--orange); } .badge-b { background:var(--blue); }
+  .res-svc   { font-size:10px; font-weight:700; color:rgba(255,255,255,.7); text-transform:uppercase; letter-spacing:1px; margin-bottom:4px; }
+  .res-lbl   { font-size:13px; color:rgba(255,255,255,.85); margin-bottom:2px; }
+  .res-price { font-size:44px; font-weight:900; color:white; line-height:1; margin-bottom:4px; }
+  .res-unit  { font-size:12px; color:rgba(255,255,255,.7); }
+  .breakdown { border:1.5px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:12px; }
+  .brow { display:flex; justify-content:space-between; align-items:center; padding:11px 16px; font-size:13px; border-bottom:1px solid var(--border); }
+  .brow:last-child { border-bottom:none; }
+  .brow.total { background:var(--bg); font-weight:800; font-size:14px; }
+  .brow-lbl { color:var(--mid); font-weight:600; }
+  .brow-val { font-weight:700; }
+  .brow-val.col-o { color:var(--orange); } .brow-val.col-b { color:var(--blue); }
+  .info-block { border-radius:12px; padding:12px 16px; margin-bottom:14px; font-size:12.5px; line-height:1.5; }
+  .info-g { background:var(--green-bg); border-left:3px solid var(--green); color:var(--green-text); }
+  .info-b { background:var(--blue-light); border-left:3px solid var(--blue); color:#1a5060; }
+  /* Tooltip */
+  .tip-wrap { position:relative; display:inline-flex; align-items:center; gap:4px; }
+  .tip-icon { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:50%; background:var(--border); color:var(--mid); font-size:9px; font-weight:900; cursor:pointer; flex-shrink:0; line-height:1; }
+  .tip-box { display:none; position:absolute; bottom:calc(100% + 6px); left:0; min-width:220px; max-width:260px; background:var(--dark); color:white; font-size:11px; font-weight:600; line-height:1.5; padding:10px 12px; border-radius:10px; z-index:10; box-shadow:0 4px 16px rgba(0,0,0,.25); }
+  .tip-box::after { content:''; position:absolute; top:100%; left:14px; border:6px solid transparent; border-top-color:var(--dark); }
+  .tip-wrap:hover .tip-box, .tip-wrap.open .tip-box { display:block; }
+  .fine-print { font-size:10.5px; color:var(--mid); font-style:italic; margin-top:10px; line-height:1.5; text-align:center; padding:0 4px; }
+  /* Collapsible detail */
+  .detail-toggle { display:flex; align-items:center; justify-content:space-between; cursor:pointer; padding:12px 16px; border:1.5px solid var(--border); border-radius:14px; margin-bottom:0; background:var(--white); -webkit-tap-highlight-color:transparent; transition:border-color .2s; }
+  .detail-toggle.open { border-radius:14px 14px 0 0; border-bottom-color:transparent; border-color:var(--blue); }
+  .detail-toggle span { font-size:13px; font-weight:800; color:var(--dark); }
+  .detail-toggle svg { width:18px; height:18px; stroke:var(--mid); fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; transition:transform .25s; flex-shrink:0; }
+  .detail-toggle.open svg { transform:rotate(180deg); }
+  .detail-body { display:none; border:1.5px solid var(--blue); border-top:none; border-radius:0 0 14px 14px; overflow:hidden; margin-bottom:12px; }
+  .detail-body.open { display:block; }
+  .form-group { margin-bottom:14px; }
+  .f-label { display:block; font-size:11px; font-weight:800; color:var(--mid); margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px; }
+  .f-input { width:100%; padding:14px 16px; border:2px solid var(--border); border-radius:12px; font-family:'Nunito',sans-serif; font-size:15px; font-weight:600; color:var(--dark); background:var(--white); outline:none; transition:border-color .2s; -webkit-appearance:none; }
+  .f-input::placeholder { color:#C0C0C0; font-weight:600; }
+  .f-input:focus { border-color:var(--orange); } .f-input.fb:focus { border-color:var(--blue); }
+  .f-input.err { border-color:#EF4444; background:#FFF5F5; }
+  .f-note { font-size:11px; color:var(--mid); margin-top:4px; font-weight:600; }
+  .wa-hint { display:flex; align-items:flex-start; gap:8px; background:var(--green-bg); border-radius:12px; padding:12px 14px; margin-bottom:18px; }
+  .wa-hint span { font-size:12px; color:var(--green-text); font-weight:700; line-height:1.45; }
+  .btn { width:100%; padding:16px; border-radius:14px; border:none; font-family:'Nunito',sans-serif; font-size:15px; font-weight:800; cursor:pointer; transition:transform .15s; -webkit-tap-highlight-color:transparent; display:block; }
+  .btn:active { transform:scale(0.97); }
+  .btn+.btn { margin-top:10px; }
+  .btn-o { background:var(--orange); color:white; box-shadow:0 4px 16px rgba(232,72,26,.28); }
+  .btn-b { background:var(--blue); color:white; box-shadow:0 4px 16px rgba(88,180,200,.28); }
+  footer { margin-top:auto; padding:20px; text-align:center; font-size:11px; color:var(--mid); font-weight:600; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-circle">
+    <svg viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg" width="44" height="44">
+      <rect width="600" height="600" fill="#E8481A"/>
+      <path d="M94 296.391C135.036 182.672 228.083 92.362 344.217 127.807C425.254 152.541 391.258 198.632 422.749 228.933C440.516 242.603 488.753 224.255 501.23 241.321C512.26 256.415 504.291 283.95 501.23 302.025C489.156 373.297 407.454 383.788 338.233 383.788" stroke="white" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M505.164 268.247C499.343 256.79 486.058 246.079 470.055 237.039" stroke="white" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M189.69 247.214C185.546 269.532 121.653 421.553 187.799 434.504C310.645 451.859 295.901 313.659 295.901 227.289" stroke="white" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M356.924 225.324V233.126" stroke="white" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="logo-text">
+    <h1>Pipapel</h1>
+    <p>Pick-up point</p>
+  </div>
+</header>
+
+<div class="card">
+  <div class="step-bar">
+    <div class="step-item active" id="bar-1"><div class="step-num">1</div><span class="step-label">Servicio</span></div>
+    <div class="step-item"        id="bar-2"><div class="step-num">2</div><span class="step-label">Volumen</span></div>
+    <div class="step-item"        id="bar-3"><div class="step-num">3</div><span class="step-label">Precio</span></div>
+    <div class="step-item"        id="bar-4"><div class="step-num">4</div><span class="step-label">Contacto</span></div>
+  </div>
+
+  <div class="back-row" id="back-row">
+    <button class="back-btn" onclick="handleBack()">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      <span id="back-label">Volver</span>
+    </button>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="section visible" id="step-1">
+    <p class="section-title">¿Qué servicio necesitás?</p>
+    <p class="section-sub">Elegí el servicio que mejor se adapta a tu negocio.</p>
+    <div class="service-grid">
+      <div class="service-card" id="card-r" onclick="selectService('pickit')">
+        <div class="svc-icon icon-o">📍</div>
+        <div class="svc-info">
+          <p class="svc-tag tag-o">Pick-it</p>
+          <h3>Punto de retiro</h3>
+          <p>Tus clientes retiran en nuestro local rápido y sin vueltas.</p>
+          <p class="svc-price col-o">Desde $1.750 por paquete</p>
+        </div>
+      </div>
+      <div class="service-card" id="card-l" onclick="selectService('packit')">
+        <div class="svc-icon icon-b">📦</div>
+        <div class="svc-info">
+          <p class="svc-tag tag-b">Pack-it</p>
+          <h3>Almacenamiento y despacho</h3>
+          <p>Guardamos tu stock, armamos y despachamos tus pedidos.</p>
+          <p class="svc-price col-b">Desde <span style="text-decoration:line-through;opacity:.55;font-weight:600">$60.000</span> <span style="color:var(--blue)">$39.000 / mes</span> <span style="font-size:10px;color:var(--mid);font-weight:600">✦ Primer mes</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2A: Pick-it -->
+  <div class="section" id="step-2a">
+    <p class="section-title">¿Cuántos retiros<br/>por mes?</p>
+    <p class="section-sub">El precio por unidad baja con el volumen.</p>
+    <p class="qty-label">Paquetes por mes</p>
+    <div class="qty-control">
+      <button class="qty-btn" onclick="changeQty(-1)">−</button>
+      <input class="qty-display" id="qty-num" type="number" value="20" min="1" max="500" oninput="syncInput(this.value)"/>
+      <button class="qty-btn" onclick="changeQty(1)">+</button>
+    </div>
+    <input type="range" id="qty-slider" class="range-o" min="1" max="200" value="20" oninput="syncSlider(this.value)"/>
+    <div class="slider-labels">
+      <span style="left:0%">1</span>
+      <span style="left:25%">50</span>
+      <span style="left:75%">150</span>
+      <span style="left:100%">200+</span>
+    </div>
+    <div class="tier-badge" id="tier-badge">
+      <div class="tier-info">
+        <p>Precio por paquete</p>
+        <strong id="tier-price">$2.500</strong>
+        <span id="tier-range">1 – 50 paquetes</span>
+      </div>
+      <div class="tier-label" id="tier-label">Plan&#10;Starter</div>
+    </div>
+    <button class="btn btn-o" onclick="goToResult()">Ver mi precio →</button>
+  </div>
+
+  <!-- STEP 2B: Pack-it -->
+  <div class="section" id="step-2b">
+    <p class="section-title">¿Cuántos paquetes<br/>despachás por mes?</p>
+    <p class="section-sub">Calculamos el plan que mejor se adapta a tu volumen.</p>
+    <p class="qty-label">Paquetes por mes</p>
+    <div class="qty-control">
+      <button class="qty-btn" onclick="changeQtyP(-1)">−</button>
+      <input class="qty-display" id="qty-num-p" type="number" value="50" min="1" max="500" oninput="syncInputP(this.value)"/>
+      <button class="qty-btn" onclick="changeQtyP(1)">+</button>
+    </div>
+    <input type="range" id="qty-slider-p" style="accent-color:var(--blue)" min="1" max="200" value="50" oninput="syncSliderP(this.value)"/>
+    <div class="slider-labels">
+      <span style="left:0%">1</span>
+      <span style="left:40%">80</span>
+      <span style="left:90%">180</span>
+    </div>
+    <div class="tier-badge" id="tier-badge-p" style="background:var(--blue-light);border-color:var(--blue)">
+      <div class="tier-info">
+        <p>Plan recomendado</p>
+        <strong id="pack-plan-name" style="color:var(--blue)">Base</strong>
+        <span id="pack-plan-range">hasta 80 paquetes/mes</span>
+      </div>
+      <div class="tier-label" id="pack-plan-price" style="color:var(--blue);text-align:right;line-height:1.4">
+        <span style="text-decoration:line-through;font-size:10px;color:var(--mid);font-weight:600;display:block">$60.000</span>
+        <span style="font-size:13px;font-weight:900">$39.000</span>
+        <span style="font-size:9px;color:var(--mid);font-weight:600;display:block">Primer mes</span>
+      </div>
+    </div>
+    <br/>
+    <button class="btn btn-b" onclick="goToResult()">Ver mi precio →</button>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="section" id="step-3">
+    <p class="section-title">Tu cotización</p>
+    <p class="section-sub" id="res-sub"></p>
+    <div class="result-badge" id="res-badge">
+      <p class="res-svc"   id="res-svc"></p>
+      <p class="res-lbl"   id="res-lbl"></p>
+      <p class="res-price" id="res-price"></p>
+      <p class="res-unit"  id="res-unit"></p>
+    </div>
+    <div class="breakdown" id="breakdown"></div>
+    <div id="extra-info"></div>
+    <button class="btn" id="btn-start" onclick="goTo(4)">Quiero empezar 🚀</button>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="section" id="step-4">
+    <p class="section-title">¡Casi listo!</p>
+    <p class="section-sub">Completá tus datos y te escribimos por WhatsApp.</p>
+    <div class="form-group">
+      <label class="f-label" for="f-nom">Nombre</label>
+      <input class="f-input" id="f-nom" type="text" placeholder="Tu nombre" autocomplete="given-name"/>
+    </div>
+    <div class="form-group">
+      <label class="f-label" for="f-tel">Teléfono</label>
+      <input class="f-input" id="f-tel" type="tel" placeholder="Ej: 1155667788" autocomplete="tel"/>
+      <p class="f-note">Sin 0 ni 15. Solo números.</p>
+    </div>
+    <div class="form-group">
+      <label class="f-label" for="f-emp">Empresa / Emprendimiento</label>
+      <input class="f-input" id="f-emp" type="text" placeholder="Nombre de tu negocio" autocomplete="organization"/>
+    </div>
+    <div class="wa-hint">
+      <span>💬 Al enviar, abrimos WhatsApp con tu cotización completa lista para mandar.</span>
+    </div>
+    <button class="btn btn-o" id="btn-wa" onclick="submitForm()">Enviar por WhatsApp →</button>
+  </div>
+</div>
+
+<footer>Pipapel · Pick-up point · precios orientativos, sujetos a confirmación</footer>
+
+<script>
+  const WA_NUMBER = '5491100000000';
+  let service=null, qty=20, selPlan=null, step=1, quote={};
+
+  const TIERS = [
+    {max:50,       price:2500, label:'Starter', range:'1 – 50 paquetes'},
+    {max:150,      price:2000, label:'Growth',  range:'51 – 150 paquetes'},
+    {max:Infinity, price:1750, label:'Scale',   range:'151+ paquetes'},
+  ];
+  const PLANS = {
+    base:   {name:'Base',   price:60000,  promo:39000,  perPkg:3200, units:30,  orders:80,  freeDev:5,  extraDev:750},
+    growth: {name:'Growth', price:100000, promo:65000,  perPkg:3000, units:60,  orders:180, freeDev:10, extraDev:750},
+    scale:  {name:'Scale',  price:160000, promo:104000, perPkg:2800, units:120, orders:400, freeDev:15, extraDev:700},
+  };
+
+  function fmt(n){return '$'+Math.round(n).toLocaleString('es-AR');}
+  function getTier(){return TIERS.find(t=>qty<=t.max);}
+
+  function goTo(n){
+    step=n;
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('visible'));
+    let sid='step-'+n;
+    if(n===2) sid=service==='pickit'?'step-2a':'step-2b';
+    document.getElementById(sid).classList.add('visible');
+    ['bar-1','bar-2','bar-3','bar-4'].forEach((id,i)=>{
+      const el=document.getElementById(id);
+      el.classList.remove('active','done');
+      if(i+1===n) el.classList.add('active');
+      if(i+1<n)  el.classList.add('done');
+    });
+    const br=document.getElementById('back-row');
+    const labels={2:'Cambiar servicio',3:'Cambiar volumen',4:'Ver cotización'};
+    if(n===1){br.classList.remove('visible');}
+    else{br.classList.add('visible');document.getElementById('back-label').textContent=labels[n]||'Volver';}
+    if(n===4){
+      document.getElementById('btn-wa').className='btn '+(service==='packit'?'btn-b':'btn-o');
+      document.querySelectorAll('.f-input').forEach(el=>el.classList.toggle('fb',service==='packit'));
+    }
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function handleBack(){if(step===2)goTo(1);else if(step>1)goTo(step-1);}
+
+  function selectService(s){
+    service=s; selPlan=null;
+    document.querySelectorAll('.service-card').forEach(c=>c.classList.remove('sel-o','sel-b'));
+    document.getElementById(s==='pickit'?'card-r':'card-l').classList.add(s==='pickit'?'sel-o':'sel-b');
+    setTimeout(()=>goTo(2),120);
+  }
+
+  function changeQty(d){qty=Math.max(1,Math.min(500,qty+d));document.getElementById('qty-num').value=qty;document.getElementById('qty-slider').value=Math.min(qty,200);updateTier();}
+  function syncSlider(v){qty=+v;document.getElementById('qty-num').value=qty;updateTier();}
+  function syncInput(v){qty=Math.max(1,Math.min(500,+v||1));document.getElementById('qty-slider').value=Math.min(qty,200);updateTier();}
+  function updateTier(){
+    const t=getTier();
+    document.getElementById('tier-price').textContent=fmt(t.price);
+    document.getElementById('tier-range').textContent=t.range;
+    document.getElementById('tier-label').textContent='Plan\n'+t.label;
+  }
+
+  let qtyP = 50;
+
+  function getPackPlan(q) {
+    if (q <= 80)  return PLANS.base;
+    if (q <= 180) return PLANS.growth;
+    return PLANS.scale;
+  }
+
+  function changeQtyP(d){qtyP=Math.max(1,Math.min(500,qtyP+d));document.getElementById('qty-num-p').value=qtyP;document.getElementById('qty-slider-p').value=Math.min(qtyP,200);updatePackBadge();}
+  function syncSliderP(v){qtyP=+v;document.getElementById('qty-num-p').value=qtyP;updatePackBadge();}
+  function syncInputP(v){qtyP=Math.max(1,Math.min(500,+v||1));document.getElementById('qty-slider-p').value=Math.min(qtyP,200);updatePackBadge();}
+
+  function updatePackBadge(){
+    const pl=getPackPlan(qtyP);
+    document.getElementById('pack-plan-name').textContent=pl.name;
+    const rangeLabels={base:'hasta 80 paquetes/mes',growth:'81 – 180 paquetes/mes',scale:'181 – 200 paquetes/mes'};
+    document.getElementById('pack-plan-range').textContent=rangeLabels[Object.keys(PLANS).find(k=>PLANS[k]===pl)];
+  }
+
+  function tip(text) {
+    return `<span class="tip-wrap" onclick="this.classList.toggle('open')"><span class="tip-icon">?</span><span class="tip-box">${text}</span></span>`;
+  }
+
+  function goToResult(){
+    const badge=document.getElementById('res-badge');
+    const brkdwn=document.getElementById('breakdown');
+    const extra=document.getElementById('extra-info');
+    const btnSt=document.getElementById('btn-start');
+    document.getElementById('res-sub').textContent='Estimación basada en tu volumen mensual.';
+
+    if(service==='pickit'){
+      const t=getTier(), total=qty*t.price;
+      const cMid=qty*6500, ahorro=cMid-total;
+      quote={service:'Pick-it – Punto de retiro',qty,pricePer:t.price,total,label:'Plan '+t.label,ahorro};
+      badge.className='result-badge badge-o';
+      document.getElementById('res-svc').textContent='PICK-IT · PUNTO DE RETIRO';
+      document.getElementById('res-lbl').textContent=qty+' paquete'+(qty>1?'s':'')+'/mes · Plan '+t.label;
+      document.getElementById('res-price').textContent=fmt(total);
+      document.getElementById('res-unit').textContent='por mes · '+fmt(t.price)+' por paquete';
+      brkdwn.innerHTML=`
+        <div class="brow"><span class="brow-lbl">Paquetes por mes</span><span class="brow-val">${qty}</span></div>
+        <div class="brow"><span class="brow-lbl">Plan</span><span class="brow-val col-o">${t.label}</span></div>
+        <div class="brow"><span class="brow-lbl">Precio por paquete</span><span class="brow-val col-o">${fmt(t.price)}</span></div>
+        <div class="brow total"><span class="brow-lbl">Total estimado / mes</span><span class="brow-val col-o">${fmt(total)}</span></div>`;
+      extra.innerHTML=`
+        <div class="info-block info-g">💰 Ahorro aproximado vs. correo tradicional: <strong>${fmt(ahorro)}/mes</strong>.</div>
+        <p class="fine-print">Cotización sujeta a modificaciones según tamaño de paquetería a gestionar.</p>`;
+      btnSt.className='btn btn-o';
+
+    } else {
+      const pl=getPackPlan(qtyP);
+      const totalPromo = pl.promo + qtyP * pl.perPkg;
+      const totalFull  = pl.price + qtyP * pl.perPkg;
+      quote={service:'Pack-it – '+pl.name,plan:pl.name,promo:pl.promo,fullBase:pl.price,perPkg:pl.perPkg,totalPromo,totalFull,units:pl.units,orders:pl.orders,freeDev:pl.freeDev,extraDev:pl.extraDev,qty:qtyP};
+      badge.className='result-badge badge-b';
+      document.getElementById('res-svc').textContent='PACK-IT · ALMACENAMIENTO Y DESPACHO';
+      document.getElementById('res-lbl').textContent='Plan '+pl.name+' · '+qtyP+' paquetes/mes';
+      document.getElementById('res-price').textContent=fmt(totalPromo);
+      document.getElementById('res-unit').textContent='primer mes · base '+fmt(pl.promo)+' + '+fmt(pl.perPkg)+'/paquete';
+      brkdwn.innerHTML=`
+        <div class="brow total" style="border-radius:14px;border:1.5px solid var(--border)">
+          <span class="brow-lbl">Total primer mes</span>
+          <span class="brow-val" style="display:flex;flex-direction:column;align-items:flex-end;gap:1px">
+            <span style="text-decoration:line-through;font-size:11px;color:var(--mid);font-weight:600">${fmt(totalFull)}</span>
+            <span class="col-b">${fmt(totalPromo)}</span>
+          </span>
+        </div>
+        <div style="height:10px"></div>
+        <div class="detail-toggle" id="detail-toggle" onclick="toggleDetail()">
+          <span>Detalle de cotización</span>
+          <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="detail-body" id="detail-body">
+          <div class="brow"><span class="brow-lbl">Paquetes estimados/mes</span><span class="brow-val col-b">${qtyP}</span></div>
+          <div class="brow"><span class="brow-lbl">Plan asignado</span><span class="brow-val col-b">${pl.name}</span></div>
+          <div class="brow">
+            <span class="brow-lbl">Base mensual <small style="font-size:10px">(Primer mes)</small></span>
+            <span class="brow-val" style="display:flex;flex-direction:column;align-items:flex-end;gap:1px">
+              <span style="text-decoration:line-through;font-size:11px;color:var(--mid);font-weight:600">${fmt(pl.price)}</span>
+              <span class="col-b">${fmt(pl.promo)}</span>
+            </span>
+          </div>
+          <div class="brow"><span class="brow-lbl">Costo por paquete</span><span class="brow-val col-b">${fmt(pl.perPkg)}</span></div>
+          <div class="brow"><span class="brow-lbl">${qtyP} paquetes × ${fmt(pl.perPkg)}</span><span class="brow-val col-b">${fmt(qtyP*pl.perPkg)}</span></div>
+          <div class="brow">
+            <span class="brow-lbl">${tip('Cantidad de pedidos máximos que procesaremos bajo el precio estipulado por paquete. En caso de excederse se abonará un costo adicional.')} Pedidos incluidos/mes</span>
+            <span class="brow-val col-b">${pl.orders}</span>
+          </div>
+          <div class="brow">
+            <span class="brow-lbl">${tip('Cantidad de unidades máxima que tendremos en nuestra tienda en simultáneo.')} Unidades activas</span>
+            <span class="brow-val col-b">${pl.units}</span>
+          </div>
+          <div class="brow">
+            <span class="brow-lbl">${tip(`Recibiremos y procesaremos hasta ${pl.freeDev} devoluciones (logística inversa) por mes sin costo en este Plan.`)} Devoluciones sin costo</span>
+            <span class="brow-val col-b">${pl.freeDev}</span>
+          </div>
+          <div class="brow" style="border-bottom:none">
+            <span class="brow-lbl">${tip('Costo a abonar por cada devolución adicional que recibamos y procesemos.')} Devolución adicional</span>
+            <span class="brow-val">${fmt(pl.extraDev)}</span>
+          </div>
+        </div>`;
+      extra.innerHTML=`
+        <div class="info-block info-b">📦 Con ${qtyP} paquetes/mes te corresponde el Plan <strong>${pl.name}</strong>. Incluye almacenamiento, armado y despacho. Las primeras <strong>${pl.freeDev} devoluciones</strong> del mes son sin costo.</div>
+        <p class="fine-print">Cotización sujeta a modificaciones según tamaño de paquetería a gestionar.</p>`;
+      btnSt.className='btn btn-b';
+    }
+    goTo(3);
+  }
+
+  function toggleDetail() {
+    document.getElementById('detail-toggle').classList.toggle('open');
+    document.getElementById('detail-body').classList.toggle('open');
+  }
+
+  function submitForm(){
+    const nom=document.getElementById('f-nom').value.trim();
+    const tel=document.getElementById('f-tel').value.trim();
+    const emp=document.getElementById('f-emp').value.trim();
+    let ok=true;
+    [['f-nom',nom],['f-tel',tel],['f-emp',emp]].forEach(([id,v])=>{
+      const el=document.getElementById(id);
+      if(!v){el.classList.add('err');ok=false;}else el.classList.remove('err');
+    });
+    if(!ok)return;
+    let msg=`¡Hola! Soy *${nom}* y completé el cotizador de Pipapel. 😊\n\n*📋 Mi cotización:*\n• Servicio: *${quote.service}*\n`;
+    if(service==='pickit'){
+      msg+=`• Paquetes/mes: *${quote.qty}*\n• Plan: *${quote.label}*\n• Precio por paquete: *${fmt(quote.pricePer)}*\n• Total estimado: *${fmt(quote.total)}/mes*\n• Ahorro aprox. vs. correo: *${fmt(quote.ahorro)}/mes*\n`;
+    }else{
+      msg+=`• Paquetes estimados/mes: *${quote.qty}*\n• Plan: *${quote.plan}*\n• Base primer mes: *${fmt(quote.promo)}* (regular: ${fmt(quote.fullBase)})\n• Costo por paquete: *${fmt(quote.perPkg)}*\n• Total primer mes: *${fmt(quote.totalPromo)}*\n• Pedidos incluidos: *${quote.orders}/mes*\n• Devoluciones sin costo: *${quote.freeDev}*\n`;
+    }
+    msg+=`\n*👤 Mis datos:*\n• Nombre: *${nom}*\n• Teléfono: *${tel}*\n• Negocio: *${emp}*\n\n¡Quiero empezar! 🚀`;
+    window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`,'_blank');
+  }
+
+  document.addEventListener('input',e=>{if(e.target.classList.contains('f-input'))e.target.classList.remove('err');});
+</script>
+</body>
+</html>
